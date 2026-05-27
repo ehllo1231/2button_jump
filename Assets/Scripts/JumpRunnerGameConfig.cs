@@ -33,6 +33,12 @@ public sealed class JumpRunnerGameConfig : ScriptableObject
     [SerializeField] private Vector3 cameraOffset = new Vector3(5.2f, 1.45f, -10f);
     [SerializeField, Min(1f)] private float cameraViewSize = 7.25f;
     [SerializeField, Min(0.01f)] private float cameraSmoothTime = 0.12f;
+    [SerializeField] private bool cameraAutoScrollEnabled = true;
+    [SerializeField, Min(0)] private int cameraAutoScrollStartScore = 50;
+    [SerializeField, Min(0f)] private float cameraAutoScrollStartSpeed = 2f;
+    [SerializeField, Min(0f)] private float cameraAutoScrollSpeedPerScore = 0.04f;
+    [SerializeField, Min(0f)] private float cameraAutoScrollMaxSpeed = 8f;
+    [SerializeField, Min(0f)] private float cameraAutoScrollGameOverMargin = 1.25f;
 
     public int JumpTwoDistance => Mathf.Max(1, jumpTwoDistance);
     public int JumpThreeDistance => Mathf.Max(1, jumpThreeDistance);
@@ -52,6 +58,12 @@ public sealed class JumpRunnerGameConfig : ScriptableObject
     public Vector3 CameraOffset => cameraOffset;
     public float CameraViewSize => Mathf.Max(1f, cameraViewSize);
     public float CameraSmoothTime => Mathf.Max(0.01f, cameraSmoothTime);
+    public bool CameraAutoScrollEnabled => cameraAutoScrollEnabled;
+    public int CameraAutoScrollStartScore => Mathf.Max(0, cameraAutoScrollStartScore);
+    public float CameraAutoScrollStartSpeed => Mathf.Max(0f, cameraAutoScrollStartSpeed);
+    public float CameraAutoScrollSpeedPerScore => Mathf.Max(0f, cameraAutoScrollSpeedPerScore);
+    public float CameraAutoScrollMaxSpeed => Mathf.Max(CameraAutoScrollStartSpeed, cameraAutoScrollMaxSpeed);
+    public float CameraAutoScrollGameOverMargin => Mathf.Max(0f, cameraAutoScrollGameOverMargin);
 
     public bool TryPickReachablePlan(
         System.Random random,
@@ -114,6 +126,11 @@ public sealed class JumpRunnerGameConfig : ScriptableObject
         maxTilesPerGroup = Mathf.Max(minTilesPerGroup, maxTilesPerGroup);
         cameraViewSize = Mathf.Max(1f, cameraViewSize);
         cameraSmoothTime = Mathf.Max(0.01f, cameraSmoothTime);
+        cameraAutoScrollStartScore = Mathf.Max(0, cameraAutoScrollStartScore);
+        cameraAutoScrollStartSpeed = Mathf.Max(0f, cameraAutoScrollStartSpeed);
+        cameraAutoScrollSpeedPerScore = Mathf.Max(0f, cameraAutoScrollSpeedPerScore);
+        cameraAutoScrollMaxSpeed = Mathf.Max(cameraAutoScrollStartSpeed, cameraAutoScrollMaxSpeed);
+        cameraAutoScrollGameOverMargin = Mathf.Max(0f, cameraAutoScrollGameOverMargin);
     }
 
     private int CountReachablePlans(int[] jumpDistances)

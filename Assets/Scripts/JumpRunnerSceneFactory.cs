@@ -70,7 +70,7 @@ public static class JumpRunnerSceneFactory
             playerController,
             gameManager);
 
-        gameManager.Configure(playerController, platformManager, uiManager, gameConfig);
+        gameManager.Configure(playerController, platformManager, uiManager, cameraFollow, gameConfig);
         uiManager.UpdateScore(0);
         uiManager.HideGameOver();
 

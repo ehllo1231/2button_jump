@@ -32,3 +32,9 @@ MonoBehaviour:
   cameraOffset: {x: 5.2, y: 1.45, z: -10}
   cameraViewSize: 7.25
   cameraSmoothTime: 0.12
+  cameraAutoScrollEnabled: 1
+  cameraAutoScrollStartScore: 50
+  cameraAutoScrollStartSpeed: 2
+  cameraAutoScrollSpeedPerScore: 0.04
+  cameraAutoScrollMaxSpeed: 8
+  cameraAutoScrollGameOverMargin: 1.25

@@ -8,6 +8,7 @@ public sealed class GameManager : MonoBehaviour
     [SerializeField] private PlayerController playerController;
     [SerializeField] private PlatformManager platformManager;
     [SerializeField] private UIManager uiManager;
+    [SerializeField] private CameraFollow cameraFollow;
     [SerializeField] private JumpRunnerGameConfig gameConfig;
 
     private int score;
@@ -21,11 +22,13 @@ public sealed class GameManager : MonoBehaviour
         PlayerController player,
         PlatformManager platforms,
         UIManager ui,
+        CameraFollow camera,
         JumpRunnerGameConfig config)
     {
         playerController = player;
         platformManager = platforms;
         uiManager = ui;
+        cameraFollow = camera;
         gameConfig = config;
         ApplyGameConfig();
     }
@@ -47,10 +50,11 @@ public sealed class GameManager : MonoBehaviour
             playerController.ApplyConfig(gameConfig);
         }
 
-        CameraFollow cameraFollow = Object.FindFirstObjectByType<CameraFollow>();
+        EnsureCameraReference();
         if (cameraFollow != null)
         {
             cameraFollow.ApplyConfig(gameConfig);
+            cameraFollow.SetScore(score);
         }
 
         if (uiManager != null)
@@ -84,6 +88,11 @@ public sealed class GameManager : MonoBehaviour
         {
             RestartGame();
         }
+
+        if (state == GameState.Playing && HasPlayerFallenBehindCamera())
+        {
+            TriggerGameOver();
+        }
     }
 
     public void StartNewRun()
@@ -100,6 +109,7 @@ public sealed class GameManager : MonoBehaviour
 
         platformManager.ResetPlatforms();
         playerController.ResetPlayer(platformManager.StartTileIndex, platformManager.PlatformY);
+        ResetCameraForRun();
 
         uiManager.UpdateScore(score);
         uiManager.HideGameOver();
@@ -113,6 +123,7 @@ public sealed class GameManager : MonoBehaviour
         }
 
         score++;
+        UpdateCameraScore();
         uiManager.UpdateScore(score);
         platformManager.AdvanceFromTile(landedTileIndex);
     }
@@ -142,6 +153,43 @@ public sealed class GameManager : MonoBehaviour
 
         Debug.LogError("GameManager is missing required scene references.");
         return false;
+    }
+
+    private void ResetCameraForRun()
+    {
+        EnsureCameraReference();
+
+        if (cameraFollow == null)
+        {
+            return;
+        }
+
+        cameraFollow.SetScore(score);
+        cameraFollow.ResetToTarget();
+    }
+
+    private void UpdateCameraScore()
+    {
+        EnsureCameraReference();
+
+        if (cameraFollow != null)
+        {
+            cameraFollow.SetScore(score);
+        }
+    }
+
+    private bool HasPlayerFallenBehindCamera()
+    {
+        EnsureCameraReference();
+        return cameraFollow != null && cameraFollow.HasTargetFallenBehindView();
+    }
+
+    private void EnsureCameraReference()
+    {
+        if (cameraFollow == null)
+        {
+            cameraFollow = Object.FindFirstObjectByType<CameraFollow>();
+        }
     }
 
     private static void ApplyPerformanceSettings()

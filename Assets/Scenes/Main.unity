@@ -708,6 +708,12 @@ MonoBehaviour:
   depthOffset: -10
   cameraViewSize: 7.25
   smoothTime: 0.12
+  autoScrollEnabled: 1
+  autoScrollStartScore: 50
+  autoScrollStartSpeed: 2
+  autoScrollSpeedPerScore: 0.04
+  autoScrollMaxSpeed: 8
+  autoScrollGameOverMargin: 1.25
 --- !u!20 &557056346
 Camera:
   m_ObjectHideFlags: 0
@@ -1067,6 +1073,7 @@ MonoBehaviour:
   playerController: {fileID: 990827098}
   platformManager: {fileID: 961710837}
   uiManager: {fileID: 1079160190}
+  cameraFollow: {fileID: 557056345}
   gameConfig: {fileID: 11400000, guid: c403340076f94ed7bf4909c935690fb8, type: 2}
 --- !u!4 &771758936
 Transform:
