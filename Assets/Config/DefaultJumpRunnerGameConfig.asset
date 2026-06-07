@@ -14,8 +14,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   jumpTwoDistance: 2
   jumpThreeDistance: 3
-  jumpDuration: 0.34
-  jumpHeight: 1.35
   playerGroundOffset: 0.58
   playerSize: {x: 0.7, y: 0.7}
   tileSpacing: 2.25
@@ -29,12 +27,67 @@ MonoBehaviour:
   nextGroupDistances: 0200000003000000
   useRandomSeed: 1
   fixedSeed: 12345
+  stageOnePlatformColor: {r: 0.18, g: 0.74, b: 0.48, a: 1}
+  stageOneJumpDuration: 0.6
+  stageOneJumpHeight: 2
+  stageOnePhases:
+  - phaseName: Phase 1
+    startScore: 0
+    endScore: 9
+    cameraSpeed: 0
+    slopeAngleDegrees: 0
+  - phaseName: Phase 2
+    startScore: 10
+    endScore: 39
+    cameraSpeed: 5
+    slopeAngleDegrees: 15
+  - phaseName: Phase 3
+    startScore: 40
+    endScore: 69
+    cameraSpeed: 7
+    slopeAngleDegrees: 30
+  - phaseName: Phase 4
+    startScore: 70
+    endScore: 99
+    cameraSpeed: 8.5
+    slopeAngleDegrees: 45
+  stageTwoStartScore: 100
+  stageTwoPlatformColor: {r: 0.24, g: 0.58, b: 0.95, a: 1}
+  stageTwoJumpDuration: 0.5
+  stageTwoJumpHeight: 1.6
+  stageTwoPhases:
+  - phaseName: Phase 1
+    startScore: 100
+    endScore: 109
+    cameraSpeed: 0
+    slopeAngleDegrees: 0
+  - phaseName: Phase 2
+    startScore: 110
+    endScore: 139
+    cameraSpeed: 5
+    slopeAngleDegrees: 15
+  - phaseName: Phase 3
+    startScore: 140
+    endScore: 169
+    cameraSpeed: 7
+    slopeAngleDegrees: 30
+  - phaseName: Phase 4
+    startScore: 170
+    endScore: 199
+    cameraSpeed: 8.5
+    slopeAngleDegrees: 45
+  slopeStartScore: 10
+  slopeAngleDegrees: 33.3
+  slopeDirection: 0
   cameraOffset: {x: 5.2, y: 1.45, z: -10}
   cameraViewSize: 7.25
   cameraSmoothTime: 0.12
+  cameraSlopeZoomEnabled: 1
+  cameraSlopeZoomOutSmoothTime: 0.65
+  cameraJumpVerticalFollowStrength: 0.764
   cameraAutoScrollEnabled: 1
-  cameraAutoScrollStartScore: 50
-  cameraAutoScrollStartSpeed: 2
+  cameraAutoScrollStartScore: 5
+  cameraAutoScrollStartSpeed: 7
   cameraAutoScrollSpeedPerScore: 0.04
-  cameraAutoScrollMaxSpeed: 8
+  cameraAutoScrollMaxSpeed: 7
   cameraAutoScrollGameOverMargin: 1.25

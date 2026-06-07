@@ -17,7 +17,6 @@ public static class JumpRunnerSceneFactory
 {
     private static readonly Color BackgroundColor = new Color(0.08f, 0.1f, 0.13f, 1f);
     private static readonly Color PlayerColor = new Color(1f, 0.48f, 0.18f, 1f);
-    private static readonly Color ButtonColor = new Color(0.12f, 0.34f, 0.62f, 0.95f);
     private static readonly Color RestartButtonColor = new Color(0.74f, 0.26f, 0.22f, 0.95f);
 
     public static JumpRunnerSceneReferences BuildPlayableScene(
@@ -58,26 +57,21 @@ public static class JumpRunnerSceneFactory
 
         GameObject uiManagerObject = new GameObject("UIManager");
         UIManager uiManager = uiManagerObject.AddComponent<UIManager>();
-        UiReferences ui = CreateUi(canvas.transform, gameConfig);
+        UiReferences ui = CreateUi(canvas.transform);
         uiManager.Configure(
             ui.ScoreText,
-            ui.HintText,
             ui.GameOverPanel,
             ui.GameOverScoreText,
             ui.RestartButton,
-            ui.JumpTwoButton,
-            ui.JumpThreeButton,
-            playerController,
+            ui.StartScreenPanel,
+            ui.StartButton,
+            ui.StageSelectPanel,
+            ui.StageOneButton,
+            ui.StageTwoButton,
             gameManager);
 
         gameManager.Configure(playerController, platformManager, uiManager, cameraFollow, gameConfig);
-        uiManager.UpdateScore(0);
-        uiManager.HideGameOver();
-
-        if (!Application.isPlaying)
-        {
-            platformManager.ResetPlatforms();
-        }
+        gameManager.PrepareStartScreen();
 
         return new JumpRunnerSceneReferences
         {
@@ -161,19 +155,10 @@ public static class JumpRunnerSceneFactory
         eventSystemObject.transform.position = Vector3.zero;
     }
 
-    private static UiReferences CreateUi(Transform canvasTransform, JumpRunnerGameConfig gameConfig)
+    private static UiReferences CreateUi(Transform canvasTransform)
     {
         Text scoreText = CreateText("Score Text", canvasTransform, "Score: 0", 40, TextAnchor.MiddleCenter, Color.white);
         SetAnchoredRect(scoreText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f), new Vector2(0f, -48f), new Vector2(420f, 72f));
-
-        Text hintText = CreateText("Input Hint Text", canvasTransform, $"J / +{gameConfig.JumpTwoDistance}        K / +{gameConfig.JumpThreeDistance}", 28, TextAnchor.MiddleCenter, new Color(0.86f, 0.9f, 0.96f, 1f));
-        SetAnchoredRect(hintText.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0f, 164f), new Vector2(620f, 54f));
-
-        Button jumpTwoButton = CreateButton(canvasTransform, $"Jump +{gameConfig.JumpTwoDistance} Button", $"+{gameConfig.JumpTwoDistance}", ButtonColor, 42);
-        SetAnchoredRect(jumpTwoButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(-170f, 78f), new Vector2(240f, 96f));
-
-        Button jumpThreeButton = CreateButton(canvasTransform, $"Jump +{gameConfig.JumpThreeDistance} Button", $"+{gameConfig.JumpThreeDistance}", ButtonColor, 42);
-        SetAnchoredRect(jumpThreeButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(0.5f, 0f), new Vector2(170f, 78f), new Vector2(240f, 96f));
 
         GameObject gameOverPanel = CreatePanel(canvasTransform);
 
@@ -190,16 +175,20 @@ public static class JumpRunnerSceneFactory
         SetAnchoredRect(restartButton.GetComponent<RectTransform>(), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), new Vector2(0f, -116f), new Vector2(280f, 82f));
 
         gameOverPanel.SetActive(false);
+        StartScreenUiReferences startScreen = StartScreenViewFactory.Create(canvasTransform);
+        StageSelectUiReferences stageSelect = StageSelectViewFactory.Create(canvasTransform);
 
         return new UiReferences
         {
             ScoreText = scoreText,
-            HintText = hintText,
             GameOverPanel = gameOverPanel,
             GameOverScoreText = gameOverScoreText,
             RestartButton = restartButton,
-            JumpTwoButton = jumpTwoButton,
-            JumpThreeButton = jumpThreeButton
+            StartScreenPanel = startScreen.Panel,
+            StartButton = startScreen.StartButton,
+            StageSelectPanel = stageSelect.Panel,
+            StageOneButton = stageSelect.StageOneButton,
+            StageTwoButton = stageSelect.StageTwoButton
         };
     }
 
@@ -212,7 +201,7 @@ public static class JumpRunnerSceneFactory
         Stretch(rectTransform);
 
         Image image = panel.GetComponent<Image>();
-        image.color = new Color(0f, 0f, 0f, 0.72f);
+        image.color = new Color(0f, 0f, 0f, 1f);
 
         return panel;
     }
@@ -325,11 +314,13 @@ public static class JumpRunnerSceneFactory
     private sealed class UiReferences
     {
         public Text ScoreText;
-        public Text HintText;
         public GameObject GameOverPanel;
         public Text GameOverScoreText;
         public Button RestartButton;
-        public Button JumpTwoButton;
-        public Button JumpThreeButton;
+        public GameObject StartScreenPanel;
+        public Button StartButton;
+        public GameObject StageSelectPanel;
+        public Button StageOneButton;
+        public Button StageTwoButton;
     }
 }

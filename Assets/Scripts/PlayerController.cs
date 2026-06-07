@@ -4,6 +4,8 @@ using UnityEngine.InputSystem;
 
 public sealed class PlayerController : MonoBehaviour
 {
+    private const float LeftTouchHalfMaxX = 0.5f;
+
     [SerializeField] private GameManager gameManager;
     [SerializeField] private PlatformManager platformManager;
     [SerializeField] private JumpRunnerGameConfig gameConfig;
@@ -20,11 +22,15 @@ public sealed class PlayerController : MonoBehaviour
     private int currentTileIndex;
     private bool isJumping;
     private Coroutine jumpCoroutine;
+    private Vector3 cameraFocusPosition;
+    private float cameraFocusSlopeAngleDegrees;
 
     public int CurrentTileIndex => currentTileIndex;
     public bool IsJumping => isJumping;
     public int TwoTileJumpDistance => twoTileJumpDistance;
     public int ThreeTileJumpDistance => threeTileJumpDistance;
+    public Vector3 CameraFocusPosition => cameraFocusPosition;
+    public float CameraFocusSlopeAngleDegrees => cameraFocusSlopeAngleDegrees;
 
     public void Configure(
         GameManager manager,
@@ -48,12 +54,15 @@ public sealed class PlayerController : MonoBehaviour
         gameConfig = config;
         twoTileJumpDistance = config.JumpTwoDistance;
         threeTileJumpDistance = config.JumpThreeDistance;
-        jumpDuration = config.JumpDuration;
-        jumpHeight = config.JumpHeight;
+        int currentScore = gameManager != null ? gameManager.EffectiveScore : 0;
+        ApplyStageJumpSettings(
+            config.GetJumpDurationForScore(currentScore),
+            config.GetJumpHeightForScore(currentScore));
         groundOffset = config.PlayerGroundOffset;
         playerSize = config.PlayerSize;
         NormalizeJumpSettings();
         EnsureVisual();
+        AlignToCurrentTileIfGrounded();
     }
 
     private void Awake()
@@ -68,6 +77,12 @@ public sealed class PlayerController : MonoBehaviour
         EnsureVisual();
     }
 
+    public void ApplyStageJumpSettings(float duration, float height)
+    {
+        jumpDuration = Mathf.Max(0.05f, duration);
+        jumpHeight = Mathf.Max(0f, height);
+    }
+
     private void Update()
     {
         if (gameManager == null || !gameManager.CanAcceptJump || isJumping)
@@ -75,20 +90,54 @@ public sealed class PlayerController : MonoBehaviour
             return;
         }
 
+        if (TryHandleKeyboardJump())
+        {
+            return;
+        }
+
+        HandleTouchJump();
+    }
+
+    private bool TryHandleKeyboardJump()
+    {
         Keyboard keyboard = Keyboard.current;
         if (keyboard == null)
         {
-            return;
+            return false;
         }
 
         if (WasPressedThisFrame(keyboard, twoTileJumpKey))
         {
             RequestJumpByDistance(twoTileJumpDistance);
+            return true;
         }
-        else if (WasPressedThisFrame(keyboard, threeTileJumpKey))
+
+        if (WasPressedThisFrame(keyboard, threeTileJumpKey))
         {
             RequestJumpByDistance(threeTileJumpDistance);
+            return true;
         }
+
+        return false;
+    }
+
+    private void HandleTouchJump()
+    {
+        Touchscreen touchscreen = Touchscreen.current;
+        if (touchscreen == null
+            || Screen.width <= 0
+            || !touchscreen.primaryTouch.press.wasPressedThisFrame)
+        {
+            return;
+        }
+
+        Vector2 touchPosition = touchscreen.primaryTouch.position.ReadValue();
+        float normalizedTouchX = touchPosition.x / Screen.width;
+        int jumpDistance = normalizedTouchX < LeftTouchHalfMaxX
+            ? twoTileJumpDistance
+            : threeTileJumpDistance;
+
+        RequestJumpByDistance(jumpDistance);
     }
 
     public void RequestTwoTileJump()
@@ -123,6 +172,9 @@ public sealed class PlayerController : MonoBehaviour
         currentTileIndex = tileIndex;
         isJumping = false;
         transform.position = GetWorldPositionForTile(tileIndex, platformY);
+        transform.localRotation = GetWorldRotationForTile(tileIndex);
+        cameraFocusPosition = transform.position;
+        cameraFocusSlopeAngleDegrees = GetPlatformSlopeAngleForTile(tileIndex);
         EnsureVisual();
     }
 
@@ -135,15 +187,12 @@ public sealed class PlayerController : MonoBehaviour
             && !isJumping;
     }
 
-    public string GetJumpHintText()
-    {
-        return $"{twoTileJumpKey} / +{twoTileJumpDistance}        {threeTileJumpKey} / +{threeTileJumpDistance}";
-    }
-
     private void NormalizeJumpSettings()
     {
         twoTileJumpDistance = Mathf.Max(1, twoTileJumpDistance);
         threeTileJumpDistance = Mathf.Max(1, threeTileJumpDistance);
+        jumpDuration = Mathf.Max(0.05f, jumpDuration);
+        jumpHeight = Mathf.Max(0f, jumpHeight);
 
         if (twoTileJumpKey == Key.None)
         {
@@ -165,21 +214,35 @@ public sealed class PlayerController : MonoBehaviour
     {
         isJumping = true;
 
-        Vector3 startPosition = transform.position;
-        Vector3 targetPosition = GetWorldPositionForTile(targetTileIndex, platformManager.PlatformY);
+        Vector3 startGroundPosition = GetWorldPositionForTile(currentTileIndex, platformManager.PlatformY);
+        float startSlopeAngle = GetPlatformSlopeAngleForTile(currentTileIndex);
+        Quaternion startRotation = transform.localRotation;
+        Vector3 targetGroundPosition = GetWorldPositionForTile(targetTileIndex, platformManager.PlatformY);
+        float targetSlopeAngle = GetPlatformSlopeAngleForTile(targetTileIndex);
+        Quaternion targetRotation = GetWorldRotationForTile(targetTileIndex);
         float elapsed = 0f;
 
         while (elapsed < jumpDuration)
         {
             elapsed += Time.deltaTime;
+            targetGroundPosition = GetWorldPositionForTile(targetTileIndex, platformManager.PlatformY);
+            targetSlopeAngle = GetPlatformSlopeAngleForTile(targetTileIndex);
+            targetRotation = GetWorldRotationForTile(targetTileIndex);
             float progress = Mathf.Clamp01(elapsed / jumpDuration);
-            Vector3 nextPosition = Vector3.Lerp(startPosition, targetPosition, progress);
-            nextPosition.y += Mathf.Sin(progress * Mathf.PI) * jumpHeight;
-            transform.position = nextPosition;
+            float currentSlopeAngle = Mathf.LerpAngle(startSlopeAngle, targetSlopeAngle, progress);
+            Vector3 groundPosition = Vector3.Lerp(startGroundPosition, targetGroundPosition, progress);
+            cameraFocusPosition = groundPosition;
+            cameraFocusSlopeAngleDegrees = currentSlopeAngle;
+            transform.position = groundPosition + GetJumpOffsetForSlope(currentSlopeAngle, progress);
+            transform.localRotation = Quaternion.Slerp(startRotation, targetRotation, progress);
             yield return null;
         }
 
-        transform.position = targetPosition;
+        targetGroundPosition = GetWorldPositionForTile(targetTileIndex, platformManager.PlatformY);
+        transform.position = targetGroundPosition;
+        transform.localRotation = GetWorldRotationForTile(targetTileIndex);
+        cameraFocusPosition = targetGroundPosition;
+        cameraFocusSlopeAngleDegrees = GetPlatformSlopeAngleForTile(targetTileIndex);
         currentTileIndex = targetTileIndex;
         isJumping = false;
         jumpCoroutine = null;
@@ -196,8 +259,52 @@ public sealed class PlayerController : MonoBehaviour
 
     private Vector3 GetWorldPositionForTile(int tileIndex, float platformY)
     {
-        float tileSpacing = platformManager != null ? platformManager.TileSpacing : 2.25f;
-        return new Vector3(tileIndex * tileSpacing, platformY + groundOffset, 0f);
+        if (platformManager != null)
+        {
+            Vector3 platformPosition = platformManager.GetPlatformWorldPosition(tileIndex);
+            float platformAngle = platformManager.GetPlatformSlopeAngleDegrees(tileIndex);
+            Vector3 offset = Quaternion.Euler(0f, 0f, platformAngle) * Vector3.up * groundOffset;
+            return new Vector3(platformPosition.x + offset.x, platformPosition.y + offset.y, 0f);
+        }
+
+        return new Vector3(tileIndex * 2.25f, platformY + groundOffset, 0f);
+    }
+
+    private Quaternion GetWorldRotationForTile(int tileIndex)
+    {
+        float platformAngle = GetPlatformSlopeAngleForTile(tileIndex);
+        return Quaternion.Euler(0f, 0f, platformAngle);
+    }
+
+    private Vector3 GetJumpOffsetForSlope(float slopeAngleDegrees, float progress)
+    {
+        float arcHeight = Mathf.Sin(progress * Mathf.PI) * jumpHeight;
+        return GetSlopeNormalVector(slopeAngleDegrees) * arcHeight;
+    }
+
+    private static Vector3 GetSlopeNormalVector(float slopeAngleDegrees)
+    {
+        return Quaternion.Euler(0f, 0f, slopeAngleDegrees) * Vector3.up;
+    }
+
+    private float GetPlatformSlopeAngleForTile(int tileIndex)
+    {
+        return platformManager != null
+            ? platformManager.GetPlatformSlopeAngleDegrees(tileIndex)
+            : 0f;
+    }
+
+    private void AlignToCurrentTileIfGrounded()
+    {
+        if (!Application.isPlaying || isJumping || platformManager == null)
+        {
+            return;
+        }
+
+        transform.position = GetWorldPositionForTile(currentTileIndex, platformManager.PlatformY);
+        transform.localRotation = GetWorldRotationForTile(currentTileIndex);
+        cameraFocusPosition = transform.position;
+        cameraFocusSlopeAngleDegrees = GetPlatformSlopeAngleForTile(currentTileIndex);
     }
 
     private void EnsureVisual()

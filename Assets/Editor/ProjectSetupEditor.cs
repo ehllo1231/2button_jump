@@ -14,6 +14,9 @@ public static class ProjectSetupEditor
     private const string SpriteFolderPath = "Assets/Sprites";
     private const string DefaultSquarePath = "Assets/Sprites/DefaultSquare.png";
 
+    private static JumpRunnerGameConfig pendingAutoApplyConfig;
+    private static bool isAutoApplyScheduled;
+
     [InitializeOnLoadMethod]
     private static void AutoCreateMissingAssets()
     {
@@ -32,6 +35,13 @@ public static class ProjectSetupEditor
             UpdateBuildSettings();
             AssetDatabase.SaveAssets();
         };
+    }
+
+    [InitializeOnLoadMethod]
+    private static void RegisterGameConfigAutoApply()
+    {
+        JumpRunnerGameConfig.ConfigChanged -= HandleGameConfigChanged;
+        JumpRunnerGameConfig.ConfigChanged += HandleGameConfigChanged;
     }
 
     [MenuItem("Tools/Jump Runner/Create MVP Scene")]
@@ -60,12 +70,8 @@ public static class ProjectSetupEditor
         EditorGUIUtility.PingObject(gameConfig);
     }
 
-    [MenuItem("Tools/Jump Runner/Apply Game Config To Current Scene")]
-    public static void ApplyGameConfigToCurrentScene()
+    private static void ApplyGameConfigToCurrentScene(JumpRunnerGameConfig gameConfig)
     {
-        EnsureFolders();
-        JumpRunnerGameConfig gameConfig = GetOrCreateGameConfig();
-
         GameManager gameManager = Object.FindFirstObjectByType<GameManager>();
         if (gameManager != null)
         {
@@ -99,8 +105,60 @@ public static class ProjectSetupEditor
             EditorSceneManager.MarkSceneDirty(SceneManager.GetActiveScene());
         }
 
-        Selection.activeObject = gameConfig;
-        EditorGUIUtility.PingObject(gameConfig);
+    }
+
+    private static void HandleGameConfigChanged(JumpRunnerGameConfig changedConfig)
+    {
+        if (changedConfig == null
+            || Application.isBatchMode
+            || EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            return;
+        }
+
+        pendingAutoApplyConfig = changedConfig;
+
+        if (isAutoApplyScheduled)
+        {
+            return;
+        }
+
+        isAutoApplyScheduled = true;
+        EditorApplication.delayCall += ApplyPendingGameConfigChange;
+    }
+
+    private static void ApplyPendingGameConfigChange()
+    {
+        isAutoApplyScheduled = false;
+
+        if (pendingAutoApplyConfig == null
+            || Application.isBatchMode
+            || EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            pendingAutoApplyConfig = null;
+            return;
+        }
+
+        JumpRunnerGameConfig gameConfig = pendingAutoApplyConfig;
+        pendingAutoApplyConfig = null;
+
+        if (!ShouldAutoApplyConfig(gameConfig))
+        {
+            return;
+        }
+
+        ApplyGameConfigToCurrentScene(gameConfig);
+    }
+
+    private static bool ShouldAutoApplyConfig(JumpRunnerGameConfig gameConfig)
+    {
+        GameManager gameManager = Object.FindFirstObjectByType<GameManager>();
+        if (gameManager != null)
+        {
+            return gameManager.GameConfig == null || gameManager.GameConfig == gameConfig;
+        }
+
+        return AssetDatabase.GetAssetPath(gameConfig) == GameConfigPath;
     }
 
     private static void EnsureFolders()
